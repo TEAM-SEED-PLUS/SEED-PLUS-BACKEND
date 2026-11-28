@@ -37,6 +37,7 @@ import seed.seedplusbackend.global.error.ErrorCode;
 import seed.seedplusbackend.industry.domain.entity.Industry;
 import seed.seedplusbackend.industry.domain.entity.IndustryStatus;
 import seed.seedplusbackend.industry.domain.repository.IndustryRepository;
+import seed.seedplusbackend.payment.application.EntitlementQueryService;
 import seed.seedplusbackend.region.domain.entity.Region;
 import seed.seedplusbackend.region.domain.repository.RegionRepository;
 import seed.seedplusbackend.score.domain.entity.ScoreSnapshot;
@@ -50,10 +51,13 @@ import seed.seedplusbackend.user.domain.repository.UserRepository;
 @RequiredArgsConstructor
 public class BuilderStoreCommandService {
 
+  private static final long FREE_BOOKMARK_LIMIT = 3;
+
   private final BuilderStoreRepository builderStoreRepository;
   private final BuilderStoreImageRepository builderStoreImageRepository;
   private final BuilderStoreLikeRepository builderStoreLikeRepository;
   private final BuilderStoreBookmarkRepository builderStoreBookmarkRepository;
+  private final EntitlementQueryService entitlementQueryService;
   private final BuilderStoreBookmarkSnapshotResolver builderStoreBookmarkSnapshotResolver;
   private final BuilderStoreCommentRepository builderStoreCommentRepository;
   private final UserRepository userRepository;
@@ -196,6 +200,7 @@ public class BuilderStoreCommandService {
     if (builderStoreBookmarkRepository.existsByBuilderStore_IdAndUser_Id(builderStoreId, userId)) {
       throw new ApplicationException(ErrorCode.ALREADY_BOOKMARKED);
     }
+    validateBookmarkLimit(userId);
 
     builderStoreBookmarkRepository.save(
         BuilderStoreBookmark.builder()
@@ -208,6 +213,15 @@ public class BuilderStoreCommandService {
                     builderStore.getRegion().getId(),
                     builderStore.getCommercialArea().getId()))
             .build());
+  }
+
+  private void validateBookmarkLimit(Long userId) {
+    if (entitlementQueryService.getEntitlements(userId, null, OffsetDateTime.now()).pro()) {
+      return;
+    }
+    if (builderStoreBookmarkRepository.countByUser_Id(userId) >= FREE_BOOKMARK_LIMIT) {
+      throw new ApplicationException(ErrorCode.BOOKMARK_LIMIT_EXCEEDED);
+    }
   }
 
   @Transactional

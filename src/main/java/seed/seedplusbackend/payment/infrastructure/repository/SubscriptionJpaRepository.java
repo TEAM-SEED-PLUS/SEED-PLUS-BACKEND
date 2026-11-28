@@ -2,6 +2,7 @@ package seed.seedplusbackend.payment.infrastructure.repository;
 
 import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +41,6 @@ public interface SubscriptionJpaRepository
   <S extends Subscription> S save(S entity);
 
   @Override
-  boolean existsByUser_IdAndStatusAndExpiresAtAfter(
-      Long userId, SubscriptionStatus status, OffsetDateTime expiresAt);
+  boolean existsByUser_IdAndStatusInAndExpiresAtAfter(
+      Long userId, Collection<SubscriptionStatus> statuses, OffsetDateTime expiresAt);
 }
