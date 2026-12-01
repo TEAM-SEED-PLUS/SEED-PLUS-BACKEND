@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,8 +31,8 @@ class EntitlementQueryServiceTest {
     String reportId = "report-1";
     OffsetDateTime now = OffsetDateTime.parse("2026-10-28T12:00:00+09:00");
     given(
-            subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
-                userId, SubscriptionStatus.ACTIVE, now))
+            subscriptionRepository.existsByUser_IdAndStatusInAndExpiresAtAfter(
+                userId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now))
         .willReturn(true);
     given(reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId))
         .willReturn(true);
@@ -50,8 +51,8 @@ class EntitlementQueryServiceTest {
     String reportId = "report-1";
     OffsetDateTime now = OffsetDateTime.parse("2026-10-28T12:00:00+09:00");
     given(
-            subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
-                userId, SubscriptionStatus.ACTIVE, now))
+            subscriptionRepository.existsByUser_IdAndStatusInAndExpiresAtAfter(
+                userId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now))
         .willReturn(false);
     given(reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId))
         .willReturn(true);
@@ -69,8 +70,8 @@ class EntitlementQueryServiceTest {
     Long userId = 1L;
     OffsetDateTime now = OffsetDateTime.parse("2026-10-28T12:00:00+09:00");
     given(
-            subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
-                userId, SubscriptionStatus.ACTIVE, now))
+            subscriptionRepository.existsByUser_IdAndStatusInAndExpiresAtAfter(
+                userId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now))
         .willReturn(false);
 
     UserEntitlements result = entitlementQueryService.getEntitlements(userId, null, now);
@@ -78,5 +79,21 @@ class EntitlementQueryServiceTest {
     assertThat(result.plan()).isEqualTo(UserPlan.FREE);
     assertThat(result.pro()).isFalse();
     assertThat(result.reportPurchased()).isFalse();
+  }
+
+  @Test
+  @DisplayName("해지 후 만료 전인 구독은 PRO 권한을 유지한다")
+  void getEntitlements_returnsProForCanceledSubscriptionBeforeExpiration() {
+    Long userId = 1L;
+    OffsetDateTime now = OffsetDateTime.parse("2026-10-28T12:00:00+09:00");
+    given(
+            subscriptionRepository.existsByUser_IdAndStatusInAndExpiresAtAfter(
+                userId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now))
+        .willReturn(true);
+
+    UserEntitlements result = entitlementQueryService.getEntitlements(userId, null, now);
+
+    assertThat(result.plan()).isEqualTo(UserPlan.PRO);
+    assertThat(result.pro()).isTrue();
   }
 }

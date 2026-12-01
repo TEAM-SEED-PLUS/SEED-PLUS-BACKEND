@@ -25,6 +25,8 @@ public interface BuilderStoreBookmarkRepository {
 
   boolean existsByBuilderStore_IdAndUser_Id(Long builderStoreId, Long userId);
 
+  long countByUser_Id(Long userId);
+
   boolean existsById(Long id);
 
   void delete(BuilderStoreBookmark entity);

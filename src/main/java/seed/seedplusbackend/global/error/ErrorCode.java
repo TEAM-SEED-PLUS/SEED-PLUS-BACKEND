@@ -91,6 +91,7 @@ public enum ErrorCode {
   ALREADY_BOOKMARKED(HttpStatus.CONFLICT, 7004, "이미 북마크한 점포입니다."),
   NOT_BOOKMARKED(HttpStatus.BAD_REQUEST, 7005, "북마크하지 않은 점포입니다."),
   INVALID_BUILDER_STORE_STATUS(HttpStatus.BAD_REQUEST, 7006, "유효하지 않은 가상 점포 상태입니다."),
+  BOOKMARK_LIMIT_EXCEEDED(HttpStatus.FORBIDDEN, 7007, "FREE 요금제는 상가를 최대 3개까지 저장할 수 있습니다."),
 
   // 7100: Comment
   NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 7100, "댓글을 찾을 수 없습니다."),
