@@ -30,6 +30,7 @@ import seed.seedplusbackend.builderstore.application.event.BuilderStoreCreatedEv
 import seed.seedplusbackend.builderstore.application.port.BuilderStoreBookmarkSnapshotResolver;
 import seed.seedplusbackend.builderstore.application.result.BuilderStoreDetailResult;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStore;
+import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreBookmark;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreComment;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreLike;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreVisibilityStatus;
