@@ -37,7 +37,6 @@ public class PaymentFeedbackService {
   private final SubscriptionRepository subscriptionRepository;
   private final ReportPurchaseEntitlementRepository reportPurchaseEntitlementRepository;
   private final SubscriptionPeriodCalculator subscriptionPeriodCalculator;
-  private final RefundProcessingService refundProcessingService;
 
   @Transactional
   public void handleFeedback(GmpayPaymentFeedbackCommand command) {
@@ -93,7 +92,6 @@ public class PaymentFeedbackService {
                   () -> new ApplicationException(ErrorCode.GMPAY_PAYMENT_VERIFICATION_FAILED));
       payment.cancel(OffsetDateTime.now());
       paymentOrder.cancel();
-      refundProcessingService.completeFromGmpayCancellation(payment, OffsetDateTime.now());
       return;
     }
     if (paymentOrder.getStatus() != PaymentOrderStatus.CANCELED) {
@@ -116,7 +114,7 @@ public class PaymentFeedbackService {
       grantReportEntitlement(paymentOrder, completedAt);
       return;
     }
-    grantSubscription(paymentOrder, payment, completedAt);
+    grantSubscription(paymentOrder, completedAt);
   }
 
   private void grantReportEntitlement(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
@@ -132,8 +130,7 @@ public class PaymentFeedbackService {
             .build());
   }
 
-  private void grantSubscription(
-      PaymentOrder paymentOrder, Payment payment, OffsetDateTime completedAt) {
+  private void grantSubscription(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
     OffsetDateTime expiresAt =
         subscriptionPeriodCalculator.calculateExpiresAt(
             paymentOrder.getProduct().getCode(), completedAt);
@@ -145,7 +142,6 @@ public class PaymentFeedbackService {
             .startedAt(completedAt)
             .expiresAt(expiresAt)
             .nextBillingAt(expiresAt)
-            .lastPayment(payment)
             .build());
   }
 

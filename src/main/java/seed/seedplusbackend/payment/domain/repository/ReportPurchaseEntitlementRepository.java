@@ -10,6 +10,4 @@ public interface ReportPurchaseEntitlementRepository {
   <S extends ReportPurchaseEntitlement> S save(S entity);
 
   Optional<ReportPurchaseEntitlement> findByPaymentOrder_Id(Long paymentOrderId);
-
-  boolean existsByUser_IdAndReportIdAndRevokedAtIsNull(Long userId, String reportId);
 }

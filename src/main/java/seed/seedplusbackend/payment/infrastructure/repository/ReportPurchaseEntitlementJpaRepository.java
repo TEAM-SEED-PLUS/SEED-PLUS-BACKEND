@@ -16,7 +16,4 @@ public interface ReportPurchaseEntitlementJpaRepository
 
   @Override
   Optional<ReportPurchaseEntitlement> findByPaymentOrder_Id(Long paymentOrderId);
-
-  @Override
-  boolean existsByUser_IdAndReportIdAndRevokedAtIsNull(Long userId, String reportId);
 }

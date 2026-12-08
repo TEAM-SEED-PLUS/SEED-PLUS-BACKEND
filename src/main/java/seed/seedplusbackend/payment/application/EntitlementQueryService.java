@@ -22,8 +22,7 @@ public class EntitlementQueryService {
             userId, SubscriptionStatus.ACTIVE, now);
     boolean reportPurchased =
         reportId != null
-            && reportPurchaseEntitlementRepository.existsByUser_IdAndReportIdAndRevokedAtIsNull(
-                userId, reportId);
+            && reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId);
     return new UserEntitlements(pro ? UserPlan.PRO : UserPlan.FREE, pro, reportPurchased);
   }
 }

@@ -48,7 +48,6 @@ class PaymentFeedbackServiceTest {
   @Mock private SubscriptionRepository subscriptionRepository;
   @Mock private ReportPurchaseEntitlementRepository reportPurchaseEntitlementRepository;
   @Mock private SubscriptionPeriodCalculator subscriptionPeriodCalculator;
-  @Mock private RefundProcessingService refundProcessingService;
   @Mock private User user;
   @Mock private PaymentProduct product;
 

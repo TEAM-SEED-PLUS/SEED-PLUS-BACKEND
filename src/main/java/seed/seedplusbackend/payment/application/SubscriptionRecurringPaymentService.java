@@ -117,9 +117,9 @@ public class SubscriptionRecurringPaymentService {
         subscriptionPeriodCalculator.calculateExpiresAt(
             subscription.getProduct().getCode(), renewalStartedAt(subscription, completedAt, now));
     if (renewal) {
-      subscription.renew(expiresAt, expiresAt, payment);
+      subscription.renew(expiresAt, expiresAt);
     } else {
-      subscription.activate(completedAt, expiresAt, expiresAt, payment);
+      subscription.activate(completedAt, expiresAt, expiresAt);
     }
     paymentOrder.complete();
     return new RecurringPaymentResult(true, paymentResult.providerOrderNo());
