@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
@@ -53,6 +54,15 @@ public class RefundRequest extends BaseTimeEntity {
   @Column(name = "reason", nullable = false, columnDefinition = "text")
   private String reason;
 
+  @Column(name = "expected_refund_amount", nullable = false)
+  private long expectedRefundAmount;
+
+  @Column(name = "used_days", nullable = false)
+  private int usedDays;
+
+  @Column(name = "calculated_at", nullable = false)
+  private OffsetDateTime calculatedAt;
+
   @Column(name = "reviewed_at")
   private OffsetDateTime reviewedAt;
 
@@ -63,11 +73,21 @@ public class RefundRequest extends BaseTimeEntity {
   private String rejectionReason;
 
   @Builder
-  private RefundRequest(Payment payment, User user, RefundRequestStatus status, String reason) {
+  private RefundRequest(
+      Payment payment,
+      User user,
+      RefundRequestStatus status,
+      String reason,
+      long expectedRefundAmount,
+      int usedDays,
+      OffsetDateTime calculatedAt) {
     this.payment = payment;
     this.user = user;
     this.status = status;
     this.reason = reason;
+    this.expectedRefundAmount = expectedRefundAmount;
+    this.usedDays = usedDays;
+    this.calculatedAt = calculatedAt;
   }
 
   public void startReview(OffsetDateTime reviewedAt) {
@@ -93,6 +113,13 @@ public class RefundRequest extends BaseTimeEntity {
     validateStatus(RefundRequestStatus.APPROVED);
     this.status = RefundRequestStatus.COMPLETED;
     this.completedAt = completedAt;
+  }
+
+  @PrePersist
+  private void initializeCalculatedAt() {
+    if (calculatedAt == null) {
+      calculatedAt = OffsetDateTime.now();
+    }
   }
 
   private void validateStatus(RefundRequestStatus expectedStatus) {
