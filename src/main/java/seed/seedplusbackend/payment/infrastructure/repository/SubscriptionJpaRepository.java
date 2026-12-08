@@ -37,6 +37,9 @@ public interface SubscriptionJpaRepository
   Optional<Subscription> findFirstByUser_IdOrderByCreatedAtDesc(Long userId);
 
   @Override
+  Optional<Subscription> findByLastPayment_Id(Long paymentId);
+
+  @Override
   <S extends Subscription> S save(S entity);
 
   @Override

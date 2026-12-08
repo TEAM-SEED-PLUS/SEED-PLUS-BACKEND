@@ -37,6 +37,7 @@ public class PaymentFeedbackService {
   private final SubscriptionRepository subscriptionRepository;
   private final ReportPurchaseEntitlementRepository reportPurchaseEntitlementRepository;
   private final SubscriptionPeriodCalculator subscriptionPeriodCalculator;
+  private final RefundProcessingService refundProcessingService;
 
   @Transactional
   public void handleFeedback(GmpayPaymentFeedbackCommand command) {
@@ -63,7 +64,7 @@ public class PaymentFeedbackService {
     GmpayPaymentInfo paymentInfo = gmpayPaymentVerificationPort.getPaymentInfo(command.orderNo());
     verifyPaymentInfo(paymentOrder, paymentInfo);
     OffsetDateTime completedAt = toOffsetDateTime(paymentInfo.paidAt());
-    paymentRepository.save(
+    Payment payment =
         Payment.builder()
             .paymentOrder(paymentOrder)
             .provider(PaymentProvider.GMPAY)
@@ -73,8 +74,9 @@ public class PaymentFeedbackService {
             .approvalNo(paymentInfo.approvalNo())
             .receiptUrl(command.receiptUrl())
             .completedAt(completedAt)
-            .build());
-    grantEntitlement(paymentOrder, completedAt);
+            .build();
+    paymentRepository.save(payment);
+    grantEntitlement(payment, completedAt);
     paymentOrder.complete();
   }
 
@@ -91,6 +93,7 @@ public class PaymentFeedbackService {
                   () -> new ApplicationException(ErrorCode.GMPAY_PAYMENT_VERIFICATION_FAILED));
       payment.cancel(OffsetDateTime.now());
       paymentOrder.cancel();
+      refundProcessingService.completeFromGmpayCancellation(payment, OffsetDateTime.now());
       return;
     }
     if (paymentOrder.getStatus() != PaymentOrderStatus.CANCELED) {
@@ -107,12 +110,13 @@ public class PaymentFeedbackService {
     }
   }
 
-  private void grantEntitlement(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
+  private void grantEntitlement(Payment payment, OffsetDateTime completedAt) {
+    PaymentOrder paymentOrder = payment.getPaymentOrder();
     if (paymentOrder.getProduct().getBillingType() == PaymentProductBillingType.ONE_TIME) {
       grantReportEntitlement(paymentOrder, completedAt);
       return;
     }
-    grantSubscription(paymentOrder, completedAt);
+    grantSubscription(paymentOrder, payment, completedAt);
   }
 
   private void grantReportEntitlement(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
@@ -128,7 +132,8 @@ public class PaymentFeedbackService {
             .build());
   }
 
-  private void grantSubscription(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
+  private void grantSubscription(
+      PaymentOrder paymentOrder, Payment payment, OffsetDateTime completedAt) {
     OffsetDateTime expiresAt =
         subscriptionPeriodCalculator.calculateExpiresAt(
             paymentOrder.getProduct().getCode(), completedAt);
@@ -140,6 +145,7 @@ public class PaymentFeedbackService {
             .startedAt(completedAt)
             .expiresAt(expiresAt)
             .nextBillingAt(expiresAt)
+            .lastPayment(payment)
             .build());
   }
 

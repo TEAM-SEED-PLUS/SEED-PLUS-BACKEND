@@ -2,8 +2,8 @@ package seed.seedplusbackend.payment.application;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import seed.seedplusbackend.global.error.ApplicationException;
@@ -20,6 +20,7 @@ public class RefundAmountCalculator {
 
   private static final int PRO_WITHDRAWAL_DAYS = 7;
   private static final int DAYS_PER_MONTH = 30;
+  private static final long SECONDS_PER_DAY = Duration.ofDays(1).getSeconds();
 
   private final PaymentProductRepository paymentProductRepository;
 
@@ -69,8 +70,11 @@ public class RefundAmountCalculator {
   }
 
   private int usedDays(OffsetDateTime completedAt, OffsetDateTime requestedAt) {
-    return Math.max(
-        0, (int) ChronoUnit.DAYS.between(completedAt.toLocalDate(), requestedAt.toLocalDate()));
+    long elapsedSeconds = Duration.between(completedAt, requestedAt).getSeconds();
+    if (elapsedSeconds <= 0) {
+      return 0;
+    }
+    return (int) ((elapsedSeconds + SECONDS_PER_DAY - 1) / SECONDS_PER_DAY);
   }
 
   private long refundableAmount(long amount, BigDecimal monthlyAmount, int usedDays) {

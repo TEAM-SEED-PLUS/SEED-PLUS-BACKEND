@@ -43,6 +43,20 @@ class RefundAmountCalculatorTest {
   }
 
   @Test
+  @DisplayName("PRO 이용시간의 24시간 미만 잔여시간은 1일로 계산한다")
+  void calculate_roundsUpRemainingHoursToOneDay() {
+    OffsetDateTime completedAt = OffsetDateTime.parse("2026-12-01T10:00:00+09:00");
+    givenPayment(PaymentProductCode.PRO_MONTHLY, 5_900L, completedAt);
+
+    RefundAmountEstimate result =
+        refundAmountCalculator.calculate(
+            payment, OffsetDateTime.parse("2026-12-02T09:59:59+09:00"), false);
+
+    assertThat(result.usedDays()).isEqualTo(1);
+    assertThat(result.expectedRefundAmount()).isEqualTo(5_703L);
+  }
+
+  @Test
   @DisplayName("월간 PRO는 청약철회 기간이 지나면 환불 예상 금액이 없다")
   void calculate_returnsZeroAfterMonthlyWithdrawalPeriod() {
     OffsetDateTime completedAt = OffsetDateTime.parse("2026-12-01T10:00:00+09:00");

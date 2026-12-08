@@ -33,7 +33,9 @@ class EntitlementQueryServiceTest {
             subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
                 userId, SubscriptionStatus.ACTIVE, now))
         .willReturn(true);
-    given(reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId))
+    given(
+            reportPurchaseEntitlementRepository.existsByUser_IdAndReportIdAndRevokedAtIsNull(
+                userId, reportId))
         .willReturn(true);
 
     UserEntitlements result = entitlementQueryService.getEntitlements(userId, reportId, now);
@@ -53,7 +55,9 @@ class EntitlementQueryServiceTest {
             subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
                 userId, SubscriptionStatus.ACTIVE, now))
         .willReturn(false);
-    given(reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId))
+    given(
+            reportPurchaseEntitlementRepository.existsByUser_IdAndReportIdAndRevokedAtIsNull(
+                userId, reportId))
         .willReturn(true);
 
     UserEntitlements result = entitlementQueryService.getEntitlements(userId, reportId, now);

@@ -21,6 +21,8 @@ public interface SubscriptionRepository {
 
   Optional<Subscription> findFirstByUser_IdOrderByCreatedAtDesc(Long userId);
 
+  Optional<Subscription> findByLastPayment_Id(Long paymentId);
+
   <S extends Subscription> S save(S entity);
 
   boolean existsByUser_IdAndStatusAndExpiresAtAfter(

@@ -65,6 +65,12 @@ public class Payment extends BaseTimeEntity {
   @Column(name = "canceled_at")
   private OffsetDateTime canceledAt;
 
+  @Column(name = "refunded_amount")
+  private Long refundedAmount;
+
+  @Column(name = "refunded_at")
+  private OffsetDateTime refundedAt;
+
   @Builder
   private Payment(
       PaymentOrder paymentOrder,
@@ -88,5 +94,11 @@ public class Payment extends BaseTimeEntity {
   public void cancel(OffsetDateTime canceledAt) {
     this.status = PaymentStatus.CANCELED;
     this.canceledAt = canceledAt;
+  }
+
+  public void refund(long refundedAmount, OffsetDateTime refundedAt) {
+    this.status = PaymentStatus.REFUNDED;
+    this.refundedAmount = refundedAmount;
+    this.refundedAt = refundedAt;
   }
 }

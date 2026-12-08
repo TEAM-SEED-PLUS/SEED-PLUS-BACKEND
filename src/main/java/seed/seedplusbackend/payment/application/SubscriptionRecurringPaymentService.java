@@ -101,24 +101,25 @@ public class SubscriptionRecurringPaymentService {
 
     OffsetDateTime completedAt = toOffsetDateTime(paymentResult.paidAt());
     paymentOrder.markPaymentRequested(paymentResult.providerOrderNo(), completedAt);
-    paymentRepository.save(
-        Payment.builder()
-            .paymentOrder(paymentOrder)
-            .provider(PaymentProvider.GMPAY)
-            .providerOrderNo(paymentResult.providerOrderNo())
-            .status(PaymentStatus.COMPLETED)
-            .paymentMethod(paymentResult.paymentMethod())
-            .approvalNo(paymentResult.approvalNo())
-            .receiptUrl(paymentResult.receiptUrl())
-            .completedAt(completedAt)
-            .build());
+    Payment payment =
+        paymentRepository.save(
+            Payment.builder()
+                .paymentOrder(paymentOrder)
+                .provider(PaymentProvider.GMPAY)
+                .providerOrderNo(paymentResult.providerOrderNo())
+                .status(PaymentStatus.COMPLETED)
+                .paymentMethod(paymentResult.paymentMethod())
+                .approvalNo(paymentResult.approvalNo())
+                .receiptUrl(paymentResult.receiptUrl())
+                .completedAt(completedAt)
+                .build());
     OffsetDateTime expiresAt =
         subscriptionPeriodCalculator.calculateExpiresAt(
             subscription.getProduct().getCode(), renewalStartedAt(subscription, completedAt, now));
     if (renewal) {
-      subscription.renew(expiresAt, expiresAt);
+      subscription.renew(expiresAt, expiresAt, payment);
     } else {
-      subscription.activate(completedAt, expiresAt, expiresAt);
+      subscription.activate(completedAt, expiresAt, expiresAt, payment);
     }
     paymentOrder.complete();
     return new RecurringPaymentResult(true, paymentResult.providerOrderNo());

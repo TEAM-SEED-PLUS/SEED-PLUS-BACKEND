@@ -1,6 +1,5 @@
 package seed.seedplusbackend.payment.infrastructure.gmpay;
 
-import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.client.ExpectedCount.once;
@@ -41,27 +40,16 @@ class RestClientGmpayPaymentCancellationAdapterTest {
   }
 
   @Test
-  @DisplayName("취소 토큰을 조회한 뒤 주문번호로 결제를 취소한다")
-  void cancelPayment_requestsMemberTokenAndCancelsPayment() {
+  @DisplayName("파트너사 인증으로 주문번호 결제를 전체 취소한다")
+  void cancelPayment_cancelsPaymentWithPartnerCredentials() {
     server
-        .expect(
-            once(), requestTo("https://api.gmpay.kr/oapi/p/member/token/v2?memberId=seed-member"))
-        .andExpect(method(GET))
-        .andExpect(header("devID", "dev-id"))
-        .andExpect(header("devToken", "dev-token"))
-        .andRespond(
-            withSuccess(
-                """
-                {"success":true,"data":{"cancelToken":"cancel-token","feedbackToken":"feedback-token"}}
-                """,
-                APPLICATION_JSON));
-    server
-        .expect(once(), requestTo("https://api.gmpay.kr/oapi/payment/cancel"))
+        .expect(once(), requestTo("https://api.gmpay.kr/oapi/p/payment/cancel"))
         .andExpect(method(POST))
         .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+        .andExpect(header("devID", "dev-id"))
+        .andExpect(header("devToken", "dev-token"))
         .andExpect(jsonPath("$.memberId").value("seed-member"))
         .andExpect(jsonPath("$.orderNo").value("gmpay-order-1"))
-        .andExpect(jsonPath("$.cancelToken").value("cancel-token"))
         .andRespond(withSuccess("{\"success\":true,\"message\":\"OK\"}", APPLICATION_JSON));
 
     adapter.cancelPayment("gmpay-order-1");

@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 import lombok.AccessLevel;
@@ -57,6 +58,13 @@ public class Subscription extends BaseTimeEntity {
   @Column(name = "canceled_at")
   private OffsetDateTime canceledAt;
 
+  @OneToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "last_payment_id")
+  private Payment lastPayment;
+
+  @Column(name = "refunded_at")
+  private OffsetDateTime refundedAt;
+
   @Builder
   private Subscription(
       User user,
@@ -65,7 +73,8 @@ public class Subscription extends BaseTimeEntity {
       String encryptedBillingKey,
       OffsetDateTime startedAt,
       OffsetDateTime expiresAt,
-      OffsetDateTime nextBillingAt) {
+      OffsetDateTime nextBillingAt,
+      Payment lastPayment) {
     this.user = user;
     this.product = product;
     this.status = status;
@@ -73,6 +82,7 @@ public class Subscription extends BaseTimeEntity {
     this.startedAt = startedAt;
     this.expiresAt = expiresAt;
     this.nextBillingAt = nextBillingAt;
+    this.lastPayment = lastPayment;
   }
 
   public boolean isActiveAt(OffsetDateTime now) {
@@ -86,11 +96,15 @@ public class Subscription extends BaseTimeEntity {
   }
 
   public void activate(
-      OffsetDateTime startedAt, OffsetDateTime expiresAt, OffsetDateTime nextBillingAt) {
+      OffsetDateTime startedAt,
+      OffsetDateTime expiresAt,
+      OffsetDateTime nextBillingAt,
+      Payment lastPayment) {
     this.status = SubscriptionStatus.ACTIVE;
     this.startedAt = startedAt;
     this.expiresAt = expiresAt;
     this.nextBillingAt = nextBillingAt;
+    this.lastPayment = lastPayment;
   }
 
   public void markPaymentFailed() {
@@ -103,10 +117,11 @@ public class Subscription extends BaseTimeEntity {
         && !nextBillingAt.isAfter(now);
   }
 
-  public void renew(OffsetDateTime expiresAt, OffsetDateTime nextBillingAt) {
+  public void renew(OffsetDateTime expiresAt, OffsetDateTime nextBillingAt, Payment lastPayment) {
     this.status = SubscriptionStatus.ACTIVE;
     this.expiresAt = expiresAt;
     this.nextBillingAt = nextBillingAt;
+    this.lastPayment = lastPayment;
   }
 
   public void cancel(OffsetDateTime canceledAt) {
@@ -116,5 +131,12 @@ public class Subscription extends BaseTimeEntity {
     this.status = SubscriptionStatus.CANCELED;
     this.nextBillingAt = null;
     this.canceledAt = canceledAt;
+  }
+
+  public void refund(OffsetDateTime refundedAt) {
+    this.status = SubscriptionStatus.REFUNDED;
+    this.expiresAt = refundedAt;
+    this.nextBillingAt = null;
+    this.refundedAt = refundedAt;
   }
 }
