@@ -66,6 +66,7 @@ public enum ErrorCode {
   INVALID_REFUNDABLE_PAYMENT(HttpStatus.CONFLICT, 4213, "환불 신청할 수 없는 결제입니다."),
   DUPLICATE_REFUND_REQUEST(HttpStatus.CONFLICT, 4214, "이미 환불 신청된 결제입니다."),
   GMPAY_PAYMENT_CANCEL_FAILED(HttpStatus.BAD_GATEWAY, 4215, "GMPay 결제 취소에 실패했습니다."),
+  PRO_PLAN_REQUIRED(HttpStatus.FORBIDDEN, 4216, "PRO 요금제가 필요한 기능입니다."),
 
   // 5000: Region
   NOT_FOUND_REGION(HttpStatus.NOT_FOUND, 5000, "지역을 찾을 수 없습니다."),
@@ -91,6 +92,8 @@ public enum ErrorCode {
   ALREADY_BOOKMARKED(HttpStatus.CONFLICT, 7004, "이미 북마크한 점포입니다."),
   NOT_BOOKMARKED(HttpStatus.BAD_REQUEST, 7005, "북마크하지 않은 점포입니다."),
   INVALID_BUILDER_STORE_STATUS(HttpStatus.BAD_REQUEST, 7006, "유효하지 않은 가상 점포 상태입니다."),
+  INVALID_BUILDER_STORE_COMPARISON(HttpStatus.BAD_REQUEST, 7008, "비교할 가상 점포 정보가 올바르지 않습니다."),
+  BOOKMARK_LIMIT_EXCEEDED(HttpStatus.FORBIDDEN, 7007, "FREE 요금제는 상가를 최대 3개까지 저장할 수 있습니다."),
 
   // 7100: Comment
   NOT_FOUND_COMMENT(HttpStatus.NOT_FOUND, 7100, "댓글을 찾을 수 없습니다."),
