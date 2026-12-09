@@ -1,6 +1,7 @@
 package seed.seedplusbackend.payment.application;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,8 +19,8 @@ public class EntitlementQueryService {
   @Transactional(readOnly = true)
   public UserEntitlements getEntitlements(Long userId, String reportId, OffsetDateTime now) {
     boolean pro =
-        subscriptionRepository.existsByUser_IdAndStatusAndExpiresAtAfter(
-            userId, SubscriptionStatus.ACTIVE, now);
+        subscriptionRepository.existsByUser_IdAndStatusInAndExpiresAtAfter(
+            userId, List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now);
     boolean reportPurchased =
         reportId != null
             && reportPurchaseEntitlementRepository.existsByUser_IdAndReportId(userId, reportId);

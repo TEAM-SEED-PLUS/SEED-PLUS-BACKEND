@@ -1,6 +1,7 @@
 package seed.seedplusbackend.payment.domain.repository;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,6 @@ public interface SubscriptionRepository {
 
   <S extends Subscription> S save(S entity);
 
-  boolean existsByUser_IdAndStatusAndExpiresAtAfter(
-      Long userId, SubscriptionStatus status, OffsetDateTime expiresAt);
+  boolean existsByUser_IdAndStatusInAndExpiresAtAfter(
+      Long userId, Collection<SubscriptionStatus> statuses, OffsetDateTime expiresAt);
 }
