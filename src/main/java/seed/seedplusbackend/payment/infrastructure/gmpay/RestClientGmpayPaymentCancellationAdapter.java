@@ -23,27 +23,13 @@ public class RestClientGmpayPaymentCancellationAdapter extends GmpayRestClientSu
   public void cancelPayment(String providerOrderNo) {
     validateCredentials();
     try {
-      GmpayMemberTokenResponse memberTokenResponse =
-          restClient
-              .get()
-              .uri(uri("/oapi/p/member/token/v2", "memberId", properties.memberId()))
-              .header("devID", properties.devId())
-              .header("devToken", properties.devToken())
-              .retrieve()
-              .onStatus(
-                  HttpStatusCode::isError,
-                  (request, response) ->
-                      throwGmpayException(ErrorCode.GMPAY_PAYMENT_CANCEL_FAILED, response))
-              .body(GmpayMemberTokenResponse.class);
-      String cancelToken = extractCancelToken(memberTokenResponse);
-
       GmpayPaymentCancellationResponse cancellationResponse =
           restClient
               .post()
-              .uri(uri("/oapi/payment/cancel"))
-              .body(
-                  new GmpayPaymentCancellationRequest(
-                      properties.memberId(), providerOrderNo, cancelToken))
+              .uri(uri("/oapi/p/payment/cancel"))
+              .header("devID", properties.devId())
+              .header("devToken", properties.devToken())
+              .body(new GmpayPaymentCancellationRequest(properties.memberId(), providerOrderNo))
               .retrieve()
               .onStatus(
                   HttpStatusCode::isError,
@@ -61,17 +47,6 @@ public class RestClientGmpayPaymentCancellationAdapter extends GmpayRestClientSu
     }
   }
 
-  private String extractCancelToken(GmpayMemberTokenResponse response) {
-    if (response == null
-        || !response.success()
-        || response.data() == null
-        || isBlank(response.data().cancelToken())) {
-      throw new ApplicationException(
-          ErrorCode.GMPAY_PAYMENT_CANCEL_FAILED, "cancel token is missing", null);
-    }
-    return response.data().cancelToken();
-  }
-
   private void validateCredentials() {
     validateRequired(
         ErrorCode.GMPAY_PAYMENT_CANCEL_FAILED,
@@ -80,12 +55,7 @@ public class RestClientGmpayPaymentCancellationAdapter extends GmpayRestClientSu
         properties.devToken());
   }
 
-  private record GmpayMemberTokenResponse(boolean success, GmpayMemberTokenData data) {}
-
-  private record GmpayMemberTokenData(String cancelToken) {}
-
-  private record GmpayPaymentCancellationRequest(
-      String memberId, String orderNo, String cancelToken) {}
+  private record GmpayPaymentCancellationRequest(String memberId, String orderNo) {}
 
   private record GmpayPaymentCancellationResponse(boolean success, String message) {}
 }

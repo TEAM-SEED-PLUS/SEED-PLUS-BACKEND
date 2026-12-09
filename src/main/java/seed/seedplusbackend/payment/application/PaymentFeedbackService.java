@@ -63,7 +63,7 @@ public class PaymentFeedbackService {
     GmpayPaymentInfo paymentInfo = gmpayPaymentVerificationPort.getPaymentInfo(command.orderNo());
     verifyPaymentInfo(paymentOrder, paymentInfo);
     OffsetDateTime completedAt = toOffsetDateTime(paymentInfo.paidAt());
-    paymentRepository.save(
+    Payment payment =
         Payment.builder()
             .paymentOrder(paymentOrder)
             .provider(PaymentProvider.GMPAY)
@@ -73,8 +73,9 @@ public class PaymentFeedbackService {
             .approvalNo(paymentInfo.approvalNo())
             .receiptUrl(command.receiptUrl())
             .completedAt(completedAt)
-            .build());
-    grantEntitlement(paymentOrder, completedAt);
+            .build();
+    paymentRepository.save(payment);
+    grantEntitlement(payment, completedAt);
     paymentOrder.complete();
   }
 
@@ -107,7 +108,8 @@ public class PaymentFeedbackService {
     }
   }
 
-  private void grantEntitlement(PaymentOrder paymentOrder, OffsetDateTime completedAt) {
+  private void grantEntitlement(Payment payment, OffsetDateTime completedAt) {
+    PaymentOrder paymentOrder = payment.getPaymentOrder();
     if (paymentOrder.getProduct().getBillingType() == PaymentProductBillingType.ONE_TIME) {
       grantReportEntitlement(paymentOrder, completedAt);
       return;
