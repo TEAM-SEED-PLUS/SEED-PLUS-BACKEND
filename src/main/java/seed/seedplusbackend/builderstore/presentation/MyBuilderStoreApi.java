@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import seed.seedplusbackend.builderstore.presentation.dto.BuilderStoreBookmarkPageRequest;
 import seed.seedplusbackend.builderstore.presentation.dto.BuilderStoreBookmarkResponse;
+import seed.seedplusbackend.builderstore.presentation.dto.BuilderStoreComparisonResponse;
 import seed.seedplusbackend.builderstore.presentation.dto.BuilderStoreDetailResponse;
 import seed.seedplusbackend.builderstore.presentation.dto.BuilderStorePageRequest;
 import seed.seedplusbackend.builderstore.presentation.dto.BuilderStoreSummaryResponse;
@@ -53,6 +55,24 @@ public interface MyBuilderStoreApi {
       @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
       @Parameter(description = "가상 점포 ID", example = "1") @PathVariable @Positive
           Long builderStoreId);
+
+  @Operation(
+      summary = "PRO 상가 1대1 비교",
+      operationId = "compareMyBuilderStores",
+      security = @SecurityRequirement(name = "bearerAuth"))
+  @ApiErrorCodeExamples({
+    ErrorCode.UNAUTHORIZED,
+    ErrorCode.NOT_FOUND_USER,
+    ErrorCode.PRO_PLAN_REQUIRED,
+    ErrorCode.INVALID_BUILDER_STORE_COMPARISON
+  })
+  @GetMapping("/comparison")
+  ResponseEntity<ApiResponse<BuilderStoreComparisonResponse>> compareBuilderStores(
+      @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+      @Parameter(description = "왼쪽 비교 가상 점포 ID", example = "1") @RequestParam @Positive
+          Long leftBuilderStoreId,
+      @Parameter(description = "오른쪽 비교 가상 점포 ID", example = "2") @RequestParam @Positive
+          Long rightBuilderStoreId);
 
   @Operation(
       summary = "저장 가상 점포 카드 목록 조회",
