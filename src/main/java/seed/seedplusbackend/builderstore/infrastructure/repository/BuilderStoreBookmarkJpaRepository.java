@@ -49,5 +49,8 @@ public interface BuilderStoreBookmarkJpaRepository
   boolean existsByBuilderStore_IdAndUser_Id(Long builderStoreId, Long userId);
 
   @Override
+  long countByUser_Id(Long userId);
+
+  @Override
   void deleteById(Long id);
 }

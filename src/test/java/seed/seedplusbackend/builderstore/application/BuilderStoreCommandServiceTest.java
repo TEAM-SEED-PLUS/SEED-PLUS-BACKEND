@@ -3,6 +3,8 @@ package seed.seedplusbackend.builderstore.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -28,6 +30,7 @@ import seed.seedplusbackend.builderstore.application.event.BuilderStoreCreatedEv
 import seed.seedplusbackend.builderstore.application.port.BuilderStoreBookmarkSnapshotResolver;
 import seed.seedplusbackend.builderstore.application.result.BuilderStoreDetailResult;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStore;
+import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreBookmark;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreComment;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreLike;
 import seed.seedplusbackend.builderstore.domain.entity.BuilderStoreVisibilityStatus;
@@ -44,6 +47,9 @@ import seed.seedplusbackend.commercial.domain.repository.CommercialAreaRepositor
 import seed.seedplusbackend.global.error.ApplicationException;
 import seed.seedplusbackend.global.error.ErrorCode;
 import seed.seedplusbackend.industry.domain.repository.IndustryRepository;
+import seed.seedplusbackend.payment.application.EntitlementQueryService;
+import seed.seedplusbackend.payment.application.UserEntitlements;
+import seed.seedplusbackend.payment.application.UserPlan;
 import seed.seedplusbackend.region.domain.repository.RegionRepository;
 import seed.seedplusbackend.score.domain.repository.ScoreSnapshotRepository;
 import seed.seedplusbackend.support.fixture.BuilderStoreFixture;
@@ -73,6 +79,7 @@ class BuilderStoreCommandServiceTest {
   @Mock private BuildingRepository buildingRepository;
   @Mock private ScoreSnapshotRepository scoreSnapshotRepository;
   @Mock private ApplicationEventPublisher eventPublisher;
+  @Mock private EntitlementQueryService entitlementQueryService;
   @InjectMocks private BuilderStoreCommandService builderStoreCommandService;
 
   private User owner;
@@ -234,6 +241,51 @@ class BuilderStoreCommandServiceTest {
         .isEqualTo(ErrorCode.ALREADY_LIKED);
 
     verify(builderStoreLikeRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("FREE 사용자는 상가를 3개 저장한 뒤 추가 저장할 수 없다")
+  void bookmark_throwsExceptionWhenFreeUserReachedLimit() {
+    User user = user(1L);
+    BuilderStore builderStore = builderStore(user, 100L);
+    given(userRepository.findById(1L)).willReturn(Optional.of(user));
+    given(
+            builderStoreRepository.findByIdAndVisibilityStatus(
+                100L, BuilderStoreVisibilityStatus.PUBLIC))
+        .willReturn(Optional.of(builderStore));
+    given(builderStoreBookmarkRepository.existsByBuilderStore_IdAndUser_Id(100L, 1L))
+        .willReturn(false);
+    given(entitlementQueryService.getEntitlements(eq(1L), isNull(), any()))
+        .willReturn(new UserEntitlements(UserPlan.FREE, false, false));
+    given(builderStoreBookmarkRepository.countByUser_Id(1L)).willReturn(3L);
+
+    assertThatThrownBy(() -> builderStoreCommandService.bookmark(1L, 100L))
+        .isInstanceOf(ApplicationException.class)
+        .extracting("errorCode")
+        .isEqualTo(ErrorCode.BOOKMARK_LIMIT_EXCEEDED);
+
+    verify(builderStoreBookmarkRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("PRO 사용자는 상가 저장 제한 없이 추가 저장할 수 있다")
+  void bookmark_savesWhenProUserReachedFreeLimit() {
+    User user = user(1L);
+    BuilderStore builderStore = builderStore(user, 100L);
+    given(userRepository.findById(1L)).willReturn(Optional.of(user));
+    given(
+            builderStoreRepository.findByIdAndVisibilityStatus(
+                100L, BuilderStoreVisibilityStatus.PUBLIC))
+        .willReturn(Optional.of(builderStore));
+    given(builderStoreBookmarkRepository.existsByBuilderStore_IdAndUser_Id(100L, 1L))
+        .willReturn(false);
+    given(entitlementQueryService.getEntitlements(eq(1L), isNull(), any()))
+        .willReturn(new UserEntitlements(UserPlan.PRO, true, false));
+
+    builderStoreCommandService.bookmark(1L, 100L);
+
+    verify(builderStoreBookmarkRepository).save(any(BuilderStoreBookmark.class));
+    verify(builderStoreBookmarkRepository, never()).countByUser_Id(any());
   }
 
   @Test
