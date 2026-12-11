@@ -3,7 +3,6 @@ package seed.seedplusbackend.payment.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
@@ -17,7 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import seed.seedplusbackend.global.error.ApplicationException;
 import seed.seedplusbackend.payment.application.command.CreateRefundRequestCommand;
-import seed.seedplusbackend.payment.application.result.RefundAmountEstimate;
 import seed.seedplusbackend.payment.application.result.RefundRequestResult;
 import seed.seedplusbackend.payment.domain.entity.Payment;
 import seed.seedplusbackend.payment.domain.entity.PaymentOrder;
@@ -26,7 +24,6 @@ import seed.seedplusbackend.payment.domain.entity.RefundRequest;
 import seed.seedplusbackend.payment.domain.entity.RefundRequestStatus;
 import seed.seedplusbackend.payment.domain.repository.PaymentRepository;
 import seed.seedplusbackend.payment.domain.repository.RefundRequestRepository;
-import seed.seedplusbackend.payment.domain.repository.ReportPurchaseEntitlementRepository;
 import seed.seedplusbackend.user.domain.entity.User;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,8 +32,6 @@ class RefundRequestServiceTest {
 
   @Mock private PaymentRepository paymentRepository;
   @Mock private RefundRequestRepository refundRequestRepository;
-  @Mock private ReportPurchaseEntitlementRepository reportPurchaseEntitlementRepository;
-  @Mock private RefundAmountCalculator refundAmountCalculator;
   @Mock private Payment payment;
   @Mock private PaymentOrder paymentOrder;
   @Mock private User user;
@@ -52,13 +47,8 @@ class RefundRequestServiceTest {
     given(payment.getId()).willReturn(10L);
     given(payment.getStatus()).willReturn(PaymentStatus.COMPLETED);
     given(payment.getPaymentOrder()).willReturn(paymentOrder);
-    given(paymentOrder.getId()).willReturn(20L);
     given(paymentOrder.getUser()).willReturn(user);
     given(refundRequestRepository.existsByPayment_Id(10L)).willReturn(false);
-    given(reportPurchaseEntitlementRepository.findByPaymentOrder_Id(20L))
-        .willReturn(Optional.empty());
-    given(refundAmountCalculator.calculate(any(), any(), anyBoolean()))
-        .willReturn(new RefundAmountEstimate(5_900L, 0));
     given(refundRequestRepository.save(any(RefundRequest.class)))
         .willAnswer(invocation -> invocation.getArgument(0));
 
@@ -67,7 +57,6 @@ class RefundRequestServiceTest {
     assertThat(result.paymentId()).isEqualTo(10L);
     assertThat(result.status()).isEqualTo(RefundRequestStatus.REQUESTED);
     assertThat(result.reason()).isEqualTo("서비스 이용 전 환불 요청");
-    assertThat(result.expectedRefundAmount()).isEqualTo(5_900L);
   }
 
   @Test

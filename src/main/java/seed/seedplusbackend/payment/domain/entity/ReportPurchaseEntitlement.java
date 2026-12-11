@@ -53,9 +53,6 @@ public class ReportPurchaseEntitlement extends BaseCreatedEntity {
   @Column(name = "granted_at", nullable = false)
   private OffsetDateTime grantedAt;
 
-  @Column(name = "report_generated_at")
-  private OffsetDateTime reportGeneratedAt;
-
   @Builder
   private ReportPurchaseEntitlement(
       User user, String reportId, PaymentOrder paymentOrder, OffsetDateTime grantedAt) {
@@ -67,11 +64,5 @@ public class ReportPurchaseEntitlement extends BaseCreatedEntity {
 
   public boolean grantsAccessTo(String reportId) {
     return this.reportId.equals(reportId);
-  }
-
-  public void markReportGenerated(OffsetDateTime generatedAt) {
-    if (reportGeneratedAt == null) {
-      this.reportGeneratedAt = generatedAt;
-    }
   }
 }
