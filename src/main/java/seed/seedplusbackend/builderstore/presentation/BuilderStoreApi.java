@@ -141,7 +141,8 @@ public interface BuilderStoreApi {
     ErrorCode.UNAUTHORIZED,
     ErrorCode.NOT_FOUND_USER,
     ErrorCode.NOT_FOUND_BUILDER_STORE,
-    ErrorCode.ALREADY_BOOKMARKED
+    ErrorCode.ALREADY_BOOKMARKED,
+    ErrorCode.BOOKMARK_LIMIT_EXCEEDED
   })
   @PostMapping("/{builderStoreId}/bookmarks")
   ResponseEntity<ApiResponse<Void>> bookmarkBuilderStore(
